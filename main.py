@@ -1,3 +1,5 @@
+import time
+
 import pyxel
 
 SCREEN_WIDTH = 160
@@ -5,6 +7,7 @@ SCREEN_HEIGHT = 120
 TITLE = "Conway's Game of Life"
 FPS = 60
 ALIVE = 7
+DISPLAY_SCALE = 6
 
 
 def count_neighbours(grid, x: int, y: int) -> int:
@@ -39,9 +42,11 @@ def starting_grid():
         (81, 60),
         (80, 61),
         (81, 61),  # block
-        (1, 2),
-        (1, 3),
-        (1, 4),  # blinker
+        (4, 4),
+        (5, 5),
+        (6, 5),
+        (4, 6),
+        (5, 6),  # glider
     ]:
         grid[y][x] = ALIVE
     return grid
@@ -49,19 +54,46 @@ def starting_grid():
 
 class App:
     def __init__(self):
-        pyxel.init(SCREEN_WIDTH, SCREEN_HEIGHT, TITLE, FPS)
+        pyxel.init(
+            SCREEN_WIDTH,
+            SCREEN_HEIGHT,
+            title=TITLE,
+            fps=FPS,
+            display_scale=DISPLAY_SCALE,
+        )
         self.grid = starting_grid()
+        self.running = False
+        self.speed = 4  # How many times logic is run a second
+        self.timer = 0.0
+        self.last_time = time.perf_counter()
         pyxel.run(self.update, self.draw)
 
     def update(self):
+        interval = 1.0 / self.speed
+        now = time.perf_counter()
+        self.timer += now - self.last_time
+        self.last_time = now
+
         if pyxel.btnp(pyxel.KEY_Q):
             pyxel.quit()
 
         if pyxel.btnp(pyxel.KEY_SPACE):
-            self.grid = step(self.grid)
+            self.running = not self.running
+
+        if pyxel.btnp(pyxel.KEY_UP, hold=15, repeat=5) and self.speed < FPS:
+            self.speed += 1
+
+        if pyxel.btnp(pyxel.KEY_DOWN, hold=15, repeat=5) and self.speed > 1:
+            self.speed -= 1
+
+        while self.timer >= interval:
+            self.timer -= interval
+            if self.running:
+                self.grid = step(self.grid)
 
     def draw(self):
         pyxel.cls(0)
+        pyxel.text(0, 0, str(self.speed), 1)
         for y, row in enumerate(self.grid):
             for x, cell in enumerate(row):
                 if cell:
