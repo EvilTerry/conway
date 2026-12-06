@@ -61,6 +61,7 @@ class App:
             fps=FPS,
             display_scale=DISPLAY_SCALE,
         )
+        pyxel.mouse(True)
         self.grid = starting_grid()
         self.running = False
         self.speed = 4  # How many times logic is run a second
@@ -85,6 +86,12 @@ class App:
 
         if pyxel.btnp(pyxel.KEY_DOWN, hold=15, repeat=5) and self.speed > 1:
             self.speed -= 1
+
+        if pyxel.btnp(pyxel.MOUSE_BUTTON_LEFT, hold=15, repeat=1):
+            self.grid[pyxel.mouse_y][pyxel.mouse_x] = ALIVE
+
+        if pyxel.btnp(pyxel.MOUSE_BUTTON_RIGHT, hold=15, repeat=1):
+            self.grid[pyxel.mouse_y][pyxel.mouse_x] = 0
 
         while self.timer >= interval:
             self.timer -= interval
