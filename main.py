@@ -4,36 +4,53 @@ SCREEN_WIDTH = 160
 SCREEN_HEIGHT = 120
 TITLE = "Conway's Game of Life"
 FPS = 60
-ALIVE_COLOR = 7
-grid = [[0 for i in range(SCREEN_WIDTH)] for j in range(SCREEN_HEIGHT)]
+ALIVE = 7
 
 
-def get_adjacent_cells(grid, x: int, y: int) -> int:
+def count_neighbours(grid, x: int, y: int) -> int:
     return sum(
-        grid[(y + dy) % SCREEN_HEIGHT][(x + dx) % SCREEN_WIDTH] == ALIVE_COLOR
+        grid[(y + dy) % SCREEN_HEIGHT][(x + dx) % SCREEN_WIDTH] == ALIVE
         for dy in (-1, 0, 1)
         for dx in (-1, 0, 1)
         if (dx, dy) != (0, 0)
     )
 
 
-def starting_locations():
-    # Cube in the middle
-    grid[60][80] = ALIVE_COLOR
-    grid[60][81] = ALIVE_COLOR
-    grid[61][80] = ALIVE_COLOR
-    grid[61][81] = ALIVE_COLOR
+def next_state(cell, n):
+    if cell:
+        return ALIVE if n in (2, 3) else 0
+    return ALIVE if n == 3 else 0
 
-    # Single row
-    grid[2][1] = ALIVE_COLOR
-    grid[2][2] = ALIVE_COLOR
-    grid[2][3] = ALIVE_COLOR
+
+def step(grid):
+    return [
+        [
+            next_state(grid[y][x], count_neighbours(grid, x, y))
+            for x in range(SCREEN_WIDTH)
+        ]
+        for y in range(SCREEN_HEIGHT)
+    ]
+
+
+def starting_grid():
+    grid = [[0] * SCREEN_WIDTH for _ in range(SCREEN_HEIGHT)]
+    for x, y in [
+        (80, 60),
+        (81, 60),
+        (80, 61),
+        (81, 61),  # block
+        (1, 2),
+        (1, 3),
+        (1, 4),  # blinker
+    ]:
+        grid[y][x] = ALIVE
+    return grid
 
 
 class App:
     def __init__(self):
         pyxel.init(SCREEN_WIDTH, SCREEN_HEIGHT, TITLE, FPS)
-        starting_locations()
+        self.grid = starting_grid()
         pyxel.run(self.update, self.draw)
 
     def update(self):
@@ -41,29 +58,14 @@ class App:
             pyxel.quit()
 
         if pyxel.btnp(pyxel.KEY_SPACE):
-            new_grid = [row[:] for row in grid]
-            for y in range(SCREEN_HEIGHT):
-                for x in range(SCREEN_WIDTH):
-                    alive = get_adjacent_cells(grid, x, y)
-
-                    if grid[y][x] == 0:
-                        if alive == 3:
-                            new_grid[y][x] = ALIVE_COLOR
-                    else:
-                        if alive < 2:
-                            new_grid[y][x] = 0
-                        elif alive < 4:
-                            new_grid[y][x] = ALIVE_COLOR
-                        else:
-                            new_grid[y][x] = 0
-
-            for y in range(SCREEN_HEIGHT):
-                grid[y] = new_grid[y][:]
+            self.grid = step(self.grid)
 
     def draw(self):
-        for y in range(SCREEN_HEIGHT):
-            for x in range(SCREEN_WIDTH):
-                pyxel.rect(x, y, 1, 1, grid[y][x])
+        pyxel.cls(0)
+        for y, row in enumerate(self.grid):
+            for x, cell in enumerate(row):
+                if cell:
+                    pyxel.pset(x, y, cell)
 
 
 App()
